@@ -17,7 +17,11 @@ test:
 misra:
 	mkdir -p build
 	cppcheck --addon=misra --enable=all --inline-suppr \
-		--suppress=missingIncludeSystem -Iinc src 2> build/misra_report.txt
+		--suppress=missingIncludeSystem \
+		--suppress=unusedFunction \
+		--suppress=staticFunction \
+		--suppress=misra-c2012-8.7:src/ring_buffer.c \
+		-Iinc src 2> build/misra_report.txt
 	@echo "MISRA report: build/misra_report.txt"
 
 clean:

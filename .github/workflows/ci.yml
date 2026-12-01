@@ -1,0 +1,15 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt update && sudo apt install -y build-essential cppcheck python3
+      - name: Build
+        run: make all
+      - name: Test
+        run: make test
+      - name: MISRA
+        run: make misra

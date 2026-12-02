@@ -40,4 +40,10 @@ Interview angle: "I distinguished between (a) violations that reflect real rule 
 
 Day 1 done. CI green. Total time: 2.5 hours.
 
+## Day 2
+- Implemented platform, msg_queue, scheduler, fsm, logger, watchdog.
+- Integrated into main.c running for 60 simulated seconds.
+- Fixed scheduler test (expected 10 runs, not 11).
+- CI is green.
+
 

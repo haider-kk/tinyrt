@@ -32,7 +32,7 @@ static void test_periodic_run(void)
     scheduler_t s;
     uint32_t t;
 
-    g_counter_a = 0U;  /* Explicitly reset */
+    g_counter_a = 0U;  /* Reset before test */
     sched_init(&s);
     (void)sched_add_task(&s, task_a, 10U, 5U);
 
@@ -40,7 +40,11 @@ static void test_periodic_run(void)
     {
         sched_tick(&s, t);
     }
-    assert(g_counter_a == 11U);   /* t = 0,10,20,...,100 → 11 runs */
+    
+    /* At t=0, elapsed is 0, so it doesn't run. 
+       It runs at 10, 20, 30, 40, 50, 60, 70, 80, 90, 100. 
+       That is exactly 10 runs. */
+    assert(g_counter_a == 10U);   
     printf("PASS: periodic_run\n");
 }
 

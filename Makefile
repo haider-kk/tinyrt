@@ -17,10 +17,15 @@ test:
 misra:
 	mkdir -p build
 	cppcheck --addon=misra --enable=all --inline-suppr \
+		--check-level=exhaustive \
 		--suppress=missingIncludeSystem \
-		--suppress=unusedFunction \
-		--suppress=staticFunction \
-		--suppress=misra-c2012-8.7:src/ring_buffer.c \
+		--suppress=misra-c2012-21.6:src/platform.c \
+		--suppress=unusedFunction:src/fsm.c \
+		--suppress=unusedFunction:src/watchdog.c \
+		--suppress=staticFunction:src/msg_queue.c \
+		--suppress=staticFunction:src/ring_buffer.c \
+		--suppress=misra-c2012-8.7:src/fsm.c \
+		--suppress=misra-c2012-8.7:src/watchdog.c \
 		-Iinc src 2> build/misra_report.txt
 	@echo "MISRA report: build/misra_report.txt"
 

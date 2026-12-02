@@ -23,6 +23,10 @@ fsm_state_t fsm_next(fsm_state_t state, fsm_event_t event)
                 {
                     next = STATE_ARMED;
                 }
+                else
+                {
+                    next = STATE_FAILSAFE;
+                }
                 break;
 
             case STATE_ARMED:
@@ -34,6 +38,10 @@ fsm_state_t fsm_next(fsm_state_t state, fsm_event_t event)
                 {
                     next = STATE_IDLE;
                 }
+                else
+                {
+                    next = STATE_FAILSAFE;
+                }
                 break;
 
             case STATE_RUNNING:
@@ -41,12 +49,20 @@ fsm_state_t fsm_next(fsm_state_t state, fsm_event_t event)
                 {
                     next = STATE_IDLE;
                 }
+                else
+                {
+                    next = STATE_FAILSAFE;
+                }
                 break;
 
             case STATE_FAILSAFE:
                 if (event == EV_RESET)
                 {
                     next = STATE_IDLE;
+                }
+                else
+                {
+                    next = STATE_FAILSAFE;
                 }
                 break;
 

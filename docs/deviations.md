@@ -7,7 +7,7 @@ Each deviation has an ID, a reason, a scope, and a review plan.
 
 ## D-001: `<stdio.h>` used in `src/platform.c`
 
-**Status:** Planned (will be introduced Day 2 when `platform.c` is created)
+**Status:** Active (Day 2)
 **Rule:** MISRA C:2012 Rule 21.6 (standard library input/output functions shall not be used)
 **Reason:** `platform.c` is the only file in the project allowed to do I/O — simulated clock output and log file writes. It is deliberately isolated from the logic modules (ring buffer, sensor sim, scheduler, FSM) so the logic stays platform-independent. This is the classic "platform abstraction layer" pattern.
 **Scope:** `src/platform.c` only

@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include "scheduler.h"
 
-static uint32_t g_counter_a = 0U;
-static uint32_t g_counter_b = 0U;
+static volatile uint32_t g_counter_a = 0U;
+static volatile uint32_t g_counter_b = 0U;
 
 static void task_a(void) { g_counter_a = g_counter_a + 1U; }
 static void task_b(void) { g_counter_b = g_counter_b + 1U; }
@@ -32,7 +32,7 @@ static void test_periodic_run(void)
     scheduler_t s;
     uint32_t t;
 
-    g_counter_a = 0U;
+    g_counter_a = 0U;  /* Explicitly reset */
     sched_init(&s);
     (void)sched_add_task(&s, task_a, 10U, 5U);
 

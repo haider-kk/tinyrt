@@ -6,6 +6,19 @@ sensor_task → ring_buffer / msg_queue → monitor_task → FSM → logger
                     ↑                                    ↓
               sensor_sim                          watchdog_task
 
+
+
+
+[sensor_task] --> (ring_buffer) --> [monitor_task] --> (msg_queue) --> [fsm_task]
+| |
+| |
+(sensor_sim) (logger) --> (platform.c)
+| |
+[watchdog_task] <------------------------------------------------------------+
+
+
+
+
 ## State machine
 
 | Current | Event | Next | Condition |
@@ -22,26 +35,24 @@ sensor_task → ring_buffer / msg_queue → monitor_task → FSM → logger
 
 | Task | Period | Priority | Responsibility |
 |---|---|---|---|
-| sensor_task | 10 ms | Highest | sim_read → ring buffer |
-| monitor_task | 20 ms | High | Threshold checks → events |
-| fsm_task | 50 ms | Medium | Consume events → state |
-| watchdog_task | 100 ms | Low | Heartbeat checks |
-| log_task | 500 ms | Lowest | Dump log |
+| sensor_task | 10 ms | 5 (Highest) | `sim_read` → ring buffer |
+| monitor_task | 20 ms | 4 (High) | Threshold checks → events |
+| fsm_task | 50 ms | 3 (Medium) | Consume events → state |
+| watchdog_task | 100 ms | 2 (Low) | Heartbeat checks |
+| log_task | 500 ms | 1 (Lowest) | Dump log |
 
 ## Module responsibilities
 
 | Module | Responsibility | Key API |
 |---|---|---|
-| ring_buffer | Fixed-size circular buffer of int32_t, no malloc | rb_init, rb_push, rb_pop, rb_count |
-| msg_queue | FIFO of small message structs | mq_init, mq_send, mq_receive |
-| sensor_sim | Deterministic fake sensors with fault modes | sim_init, sim_read, sim_inject_fault |
-| scheduler | Fixed-priority periodic runner, deadline-miss counter | sched_init, sched_add_task, sched_tick |
-| fsm | Pure (state, event) → state | fsm_next |
-| watchdog | Per-task heartbeat tracking | wd_register, wd_kick, wd_check |
-| logger | Fixed-size in-memory event log | log_event, log_dump |
-| platform | Simulated clock + output (only file with stdio.h) | plat_now_ms, plat_advance |
-| config.h | All limits/constants (with U suffix) | macros |
-
+| ring_buffer | Fixed-size circular buffer of int32_t | `rb_init`, `rb_push`, `rb_pop`, `rb_count` |
+| msg_queue | FIFO of `message_t` structs | `mq_init`, `mq_send`, `mq_receive` |
+| sensor_sim | Deterministic fake sensors with fault modes | `sim_init`, `sim_read`, `sim_inject_fault` |
+| scheduler | Fixed-priority periodic runner, deadline-miss counter | `sched_init`, `sched_add_task`, `sched_tick` |
+| fsm | Pure (state, event) → state | `fsm_next` |
+| watchdog | Per-task heartbeat tracking | `wd_register`, `wd_kick`, `wd_check` |
+| logger | Fixed-size in-memory event log | `log_event`, `log_dump` |
+| platform | Simulated clock + output (only file with `stdio.h`) | `plat_now_ms`, `plat_advance`, `plat_write` |
 
 
 1. High-Level System Architecture

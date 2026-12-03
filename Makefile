@@ -14,6 +14,25 @@ test:
 		$(CC) $(CFLAGS) $(SRC) $$t -o build/$$n && ./build/$$n || exit 1; \
 	done
 
+sanitize:
+	mkdir -p build
+	for t in $(TESTS); do \
+		n=`basename $$t .c`; \
+		$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer \
+		$(SRC) $$t -o build/$$n.san && ./build/$$n.san || exit 1; \
+	done
+
+coverage:
+	mkdir -p build/cov
+	cd build/cov && \
+	$(CC) -std=c99 -I../../inc -O0 --coverage -c ../../src/*.c && \
+	for t in ../../$(TESTS); do \
+		n=`basename $$t .c`; \
+		$(CC) -std=c99 -I../../inc -O0 --coverage $$t *.o -o $$n && ./$$n; \
+	done
+	cd build/cov && gcov *.gcda > /dev/null
+	@echo "Coverage files generated in build/cov/"
+
 misra:
 	mkdir -p build
 	cppcheck --addon=misra --enable=all --inline-suppr \

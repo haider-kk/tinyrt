@@ -47,3 +47,10 @@ Day 1 done. CI green. Total time: 2.5 hours.
 - CI is green.
 
 
+## Day 3
+- **Modules Built:** `sensor_sim` (LCG + fault injection), `config.h`, updated `main.c` for fault scenario.
+- **Sanitizers:** Fixed memory/UB issues; passes ASan and UBSan cleanly.
+- **Coverage:** Achieved >80% coverage on all logic modules (Scheduler and FSM are ~100%).
+- **MISRA:** Fixed Rule 10.8 (signed/unsigned math) in `sensor_sim.c` by using bitwise masking (`& 0x3FU`). Documented as D-004.
+- **Emergent Behavior:** The simulation successfully detects the injected fault, transitions to FAILSAFE, and logs deadline misses caused by `stdout` printing delays.
+

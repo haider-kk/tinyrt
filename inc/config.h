@@ -4,7 +4,6 @@
 /* System-wide limits */
 #define BATTERY_LOW_PCT    (20)
 #define MOTOR_TEMP_MAX_C   (95)
-#define MAX_PAYLOAD_KG     (250)
 
 /* Task periods (in milliseconds) */
 #define PERIOD_SENSOR_MS   (10U)

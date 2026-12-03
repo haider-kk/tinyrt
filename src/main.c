@@ -6,50 +6,39 @@
 #include "fsm.h"
 #include "logger.h"
 #include "watchdog.h"
+#include "sensor_sim.h"   /* NEW */
+#include "config.h"       /* NEW */
 
-/* ---- Shared state (static — no dynamic memory) ---- */
+/* ---- Shared state ---- */
 static ring_buffer_t g_rb;
 static msg_queue_t   g_events;
 static logger_t      g_log;
 static watchdog_t    g_wd;
 static fsm_state_t   g_fsm_state;
+static sensor_sim_t  g_sim;   /* NEW */
 
-/* Task IDs for the watchdog */
+/* Task IDs */
 #define TASK_ID_SENSOR    (0U)
 #define TASK_ID_MONITOR   (1U)
 #define TASK_ID_FSM       (2U)
 #define TASK_ID_WATCHDOG  (3U)
 
-/* Thresholds (will move to config.h on Day 3) */
-#define BATTERY_LOW_PCT   (20)
-#define MOTOR_TEMP_MAX_C  (95)
-
-/* ---- Simulated sensor readings ---- */
-static int32_t simulated_battery_pct(uint32_t now_ms)
-{
-    uint32_t drop = now_ms / 2000U;
-    int32_t result;
-
-    if (drop > 100U)
-    {
-        drop = 100U;
-    }
-    result = 100 - (int32_t)drop;   /* drop is ≤ 100, cast is safe */
-    return result;
-}
-
-static int32_t simulated_motor_temp(uint32_t now_ms)
-{
-    uint32_t swing = (now_ms / 100U) % 30U;
-    return 55 + (int32_t)swing;
-}
-
 /* ---- Task: sensor ---- */
 static void sensor_task(void)
 {
     uint32_t now = plat_now_ms();
-    int32_t battery = simulated_battery_pct(now);
-    int32_t temp = simulated_motor_temp(now);
+    int32_t battery;
+    int32_t temp;
+
+    /* INJECT FAULT AT t=20s */
+    if ((now >= 20000U) && (g_sim.fault == FAULT_NONE))
+    {
+        sim_inject_fault(&g_sim, FAULT_SPIKE);
+        log_event(&g_log, LOG_WARN, 999U, now); /* Log the injection */
+    }
+
+    battery = sim_read_battery(&g_sim);
+    temp = sim_read_temp(&g_sim);
 
     (void)rb_push(&g_rb, battery);
     (void)rb_push(&g_rb, temp);
@@ -77,9 +66,14 @@ static void monitor_task(void)
             event_needed = 1U;
             log_event(&g_log, LOG_WARN, 101U, now);
         }
+        else if (value < 0) /* Catch the SPIKE fault */
+        {
+            event_needed = 1U;
+            log_event(&g_log, LOG_WARN, 102U, now);
+        }
         else
         {
-            /* not a threshold crossing — no event */
+            /* normal */
         }
     }
 
@@ -103,15 +97,7 @@ static void fsm_task(void)
     while (mq_receive(&g_events, &ev) == MQ_OK)
     {
         fsm_event_t fsm_ev;
-
-        if (ev.type == 1U)
-        {
-            fsm_ev = EV_FAULT;
-        }
-        else
-        {
-            fsm_ev = EV_INVALID;
-        }
+        fsm_ev = (ev.type == 1U) ? EV_FAULT : EV_INVALID;
 
         {
             fsm_state_t prev = g_fsm_state;
@@ -147,13 +133,15 @@ static void watchdog_task(void)
 /* ---- Task: log dump ---- */
 static void log_task(void)
 {
+    /* Only dump if there are new logs (to avoid spamming stdout) */
     if (log_count(&g_log) > 0U)
     {
         log_dump(&g_log);
+        log_init(&g_log); /* Clear after dumping */
     }
 }
 
-/* ---- Helper: write unsigned decimal via plat_write (no snprintf) ---- */
+/* ---- Helper: write unsigned decimal ---- */
 static void write_uint(uint32_t value)
 {
     char buf[16];
@@ -163,8 +151,7 @@ static void write_uint(uint32_t value)
 
     if (value == 0U)
     {
-        buf[p] = '0';
-        p = p + 1U;
+        buf[p] = '0'; p = p + 1U;
     }
     else
     {
@@ -189,7 +176,7 @@ static void write_uint(uint32_t value)
 /* ---- Main ---- */
 int main(void)
 {
-    scheduler_t sched;   /* local — only used here (MISRA 8.9) */
+    scheduler_t sched;
     uint32_t misses;
 
     plat_init();
@@ -198,20 +185,22 @@ int main(void)
     (void)mq_init(&g_events);
     log_init(&g_log);
     wd_init(&g_wd);
+    sim_init(&g_sim, 42U); /* Fixed seed for determinism */
     g_fsm_state = STATE_IDLE;
 
-    (void)wd_register(&g_wd, TASK_ID_SENSOR,   30U);
-    (void)wd_register(&g_wd, TASK_ID_MONITOR,  60U);
-    (void)wd_register(&g_wd, TASK_ID_FSM,     150U);
-    (void)wd_register(&g_wd, TASK_ID_WATCHDOG, 300U);
+    (void)wd_register(&g_wd, TASK_ID_SENSOR,   WD_TIMEOUT_SENSOR);
+    (void)wd_register(&g_wd, TASK_ID_MONITOR,  WD_TIMEOUT_MONITOR);
+    (void)wd_register(&g_wd, TASK_ID_FSM,      WD_TIMEOUT_FSM);
+    (void)wd_register(&g_wd, TASK_ID_WATCHDOG, WD_TIMEOUT_WD);
 
-    (void)sched_add_task(&sched, sensor_task,   10U, 5U);
-    (void)sched_add_task(&sched, monitor_task,  20U, 4U);
-    (void)sched_add_task(&sched, fsm_task,      50U, 3U);
-    (void)sched_add_task(&sched, watchdog_task, 100U, 2U);
-    (void)sched_add_task(&sched, log_task,      500U, 1U);
+    (void)sched_add_task(&sched, sensor_task,   PERIOD_SENSOR_MS,  PRIO_SENSOR);
+    (void)sched_add_task(&sched, monitor_task,  PERIOD_MONITOR_MS, PRIO_MONITOR);
+    (void)sched_add_task(&sched, fsm_task,      PERIOD_FSM_MS,     PRIO_FSM);
+    (void)sched_add_task(&sched, watchdog_task, PERIOD_WD_MS,      PRIO_WD);
+    (void)sched_add_task(&sched, log_task,      PERIOD_LOG_MS,     PRIO_LOG);
 
     plat_write("[TinyRT] starting simulation (60000 ms)\n");
+    plat_write("[TinyRT] will inject SPIKE fault at t=20000 ms\n");
 
     while (plat_now_ms() < 60000U)
     {

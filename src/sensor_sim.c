@@ -1,11 +1,9 @@
 #include <stddef.h>
 #include "sensor_sim.h"
 
-/* LCG parameters (Numerical Recipes) */
 #define LCG_A (1664525U)
 #define LCG_C (1013904223U)
 
-/* Helper: Advance the LCG and return the new value */
 static uint32_t lcg_next(uint32_t *seed)
 {
     *seed = (LCG_A * (*seed)) + LCG_C;
@@ -31,9 +29,10 @@ void sim_inject_fault(sensor_sim_t *sim, fault_mode_t mode)
         sim->fault = mode;
         if ((mode == FAULT_STUCK) || (mode == FAULT_SPIKE))
         {
-            /* Capture a baseline value for stuck/spike */
             uint32_t r = lcg_next(&sim->seed);
-            sim->stuck_value = (int32_t)(r % 50U) + 50; /* 50..99 */
+            /* Mask to 0-63 (safe for int32_t), then modulo 50 */
+            uint32_t safe_r = r & 0x3FU; 
+            sim->stuck_value = (int32_t)safe_r + 50; 
         }
         else if (mode == FAULT_DRIFT)
         {
@@ -54,19 +53,18 @@ int32_t sim_read_battery(sensor_sim_t *sim)
     {
         sim->tick = sim->tick + 1U;
 
-        /* Base value: drops 1% every 100 ticks (1 second) */
-        value = 100 - (int32_t)(sim->tick / 100U);
+        /* Fix 10.8: cast the unsigned tick to int32_t before dividing */
+        value = 100 - (int32_t)(sim->tick) / 100;
 
-        /* Apply fault mode */
         if (sim->fault == FAULT_STUCK)
         {
             value = sim->stuck_value;
         }
         else if (sim->fault == FAULT_SPIKE)
         {
-            if ((sim->tick % 20U) == 0U) /* spike every 20 ticks */
+            if ((sim->tick % 20U) == 0U)
             {
-                value = -500; /* impossible */
+                value = -500;
             }
         }
         else if (sim->fault == FAULT_DRIFT)
@@ -76,8 +74,6 @@ int32_t sim_read_battery(sensor_sim_t *sim)
         }
         else
         {
-            /* FAULT_NONE or FAULT_TIMEOUT (returns stale/base value) */
-            /* Add minor LCG noise ±2 */
             uint32_t noise = lcg_next(&sim->seed) % 5U;
             value = value + (int32_t)noise - 2;
         }
@@ -85,20 +81,21 @@ int32_t sim_read_battery(sensor_sim_t *sim)
     return value;
 }
 
-int32_t sim_read_temp(sensor_sim_t *sim)
+int32_t sim_read_temp(const sensor_sim_t *sim)
 {
     int32_t value = 0;
 
     if (sim != NULL)
     {
-        /* Base value: oscillates 40..80 */
-        value = 40 + (int32_t)((sim->tick / 10U) % 40U);
+        /* Fix 10.8: cast tick before math */
+        uint32_t base_calc = (sim->tick / 10U) % 40U;
+        value = 40 + (int32_t)base_calc;
 
         if (sim->fault == FAULT_SPIKE)
         {
             if ((sim->tick % 20U) == 0U)
             {
-                value = 999; /* impossible temp */
+                value = 999;
             }
         }
         else if (sim->fault == FAULT_DRIFT)

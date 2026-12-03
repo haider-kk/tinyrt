@@ -24,6 +24,6 @@ typedef struct
 void    sim_init(sensor_sim_t *sim, uint32_t seed);
 void    sim_inject_fault(sensor_sim_t *sim, fault_mode_t mode);
 int32_t sim_read_battery(sensor_sim_t *sim);
-int32_t sim_read_temp(sensor_sim_t *sim);
+int32_t sim_read_temp(const sensor_sim_t *sim);
 
 #endif

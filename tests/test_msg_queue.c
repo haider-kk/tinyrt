@@ -51,7 +51,7 @@ static void test_full(void)
     printf("PASS: full\n");
 }
 
-static void test_null(void)
+static void test_null(void)                  /* Verifies REQ-04 */
 {
     msg_queue_t q;
     message_t m;

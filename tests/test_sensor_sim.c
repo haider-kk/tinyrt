@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include "sensor_sim.h"
 
-static void test_determinism(void)
+static void test_determinism(void)    /* Verifies REQ-05 */
 {
     sensor_sim_t sim1;
     sensor_sim_t sim2;

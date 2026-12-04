@@ -16,7 +16,7 @@ static void test_init(void)
     printf("PASS: sched_init\n");
 }
 
-static void test_add_task(void)
+static void test_add_task(void)    /* Verifies REQ-07 */
 {
     scheduler_t s;
     sched_init(&s);
@@ -27,7 +27,7 @@ static void test_add_task(void)
     printf("PASS: sched_add_task\n");
 }
 
-static void test_periodic_run(void)
+static void test_periodic_run(void)     /* Verifies REQ-07 */
 {
     scheduler_t s;
     uint32_t t;
@@ -48,7 +48,7 @@ static void test_periodic_run(void)
     printf("PASS: periodic_run\n");
 }
 
-static void test_priority_order(void)
+static void test_priority_order(void)      /* Verifies REQ-07 */
 {
     scheduler_t s;
 
@@ -64,7 +64,7 @@ static void test_priority_order(void)
     printf("PASS: priority_order\n");
 }
 
-static void test_deadline_miss(void)
+static void test_deadline_miss(void)    /* Verifies REQ-08 */
 {
     scheduler_t s;
 

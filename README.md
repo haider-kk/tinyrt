@@ -27,3 +27,7 @@ It simulates a drone controller that reads sensors (battery, temperature), runs 
    ```bash
    make all
    ./build/tinyrt
+
+
+## Traceability
+Every requirement (REQ-01 to REQ-18) is mapped to an automated test. See [docs/traceability.md](docs/traceability.md) for the full matrix.
